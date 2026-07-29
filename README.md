@@ -16,8 +16,9 @@ An OFR document is a JSON object with two logical sections: **envelope** (metada
   "hash": "a3f2...",
   "name": "Kodachrome 64",
   "sensors": ["X-Trans IV"],
-  "source_url": "https://fujixweekly.com/2020/05/27/...",
-  "source_attribution": "Fuji X Weekly",
+  "sources": [
+    {"url": "https://fujixweekly.com/2020/05/27/...", "attribution": "Fuji X Weekly"}
+  ],
 
   "film_simulation": "Classic Chrome",
   "dynamic_range": "DR400",
@@ -47,9 +48,8 @@ An OFR document is a JSON object with two logical sections: **envelope** (metada
 | `v` | integer | yes | OFR schema version. Currently `1`. |
 | `hash` | string | no | SHA-256 of the canonical settings payload (see [Hash](#hash)). Used as a stable cross-app identifier. |
 | `name` | string | no | Human-readable recipe name. Max 25 ASCII characters. |
-| `sensors` | array of strings | no | Sensor generations the recipe is intended for. Values from the [sensor list](#sensors). An empty array and an absent field are equivalent. Included in the hash (see [Hash](#hash)). |
-| `source_url` | string | no | URL of the original post or page where the recipe was published. |
-| `source_attribution` | string | no | Display name of the source (e.g. `"Fuji X Weekly"`). |
+| `sensors` | array of strings | no | Sensor generations the recipe is intended for. Values from the [sensor list](#sensors). An empty array and an absent field are equivalent. Not included in the hash (see [Hash](#hash)). |
+| `sources` | array of objects | no | List of sources where the recipe was published. Each object has a `url` (string) and an `attribution` (string). |
 
 ---
 
@@ -139,19 +139,19 @@ Fields are omitted (not set to `null` or a placeholder) when they do not apply:
 
 ## Hash
 
-The `hash` field is a SHA-256 digest computed over the **settings fields plus `sensors`**, excluding only the remaining envelope fields (`v`, `hash`, `name`, `source_url`, `source_attribution`).
+The `hash` field is a SHA-256 digest computed over the **settings fields only**, excluding all envelope fields (`v`, `hash`, `name`, `sensors`, `sources`).
 
-`sensors` is included because different sensor generations render color differently even with identical dial values. A recipe tuned for X-Trans IV and a recipe tuned for X-Trans V are distinct recipes and must produce distinct hashes, even if their settings are identical.
+`sensors` is excluded because it is inherently incomplete metadata: it reflects the context in which a recipe was encountered rather than a canonical statement about all compatible sensors. Including it in the hash would cause the same recipe to produce different hashes depending on how much sensor information happened to be available. When a recipe genuinely requires different settings for a different sensor, those settings will differ and the hash will naturally diverge.
 
 Canonical form for hashing:
 
-1. Take all settings fields present in the document, plus `sensors` (use an empty array if absent).
+1. Take all settings fields present in the document.
 2. Sort keys alphabetically.
 3. Serialize to compact JSON (no whitespace).
 4. UTF-8 encode and compute SHA-256.
 5. Encode the digest as a lowercase hex string.
 
-The hash identifies the recipe's intent uniquely and independently of where it came from or what it is called. Two recipes with identical settings and sensors but different names or sources will produce the same hash.
+The hash identifies the recipe's settings uniquely and independently of where it came from, what it is called, or which sensors it targets. Two recipes with identical settings but different names, sources, or sensor annotations will produce the same hash.
 
 ---
 
